@@ -1,9 +1,10 @@
-package com.smartStamp.etiquetas.application;
+package com.smartStamp.etiquetas.util;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
 import com.smartStamp.etiquetas.domain.model.Codigo;
 import com.smartStamp.etiquetas.domain.repository.CodigoRepository;
 
@@ -14,6 +15,9 @@ import jakarta.transaction.Transactional;
 @ApplicationScoped
 public class GenerarCodigo {
     private static final String CARACTERES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final char[] ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz"
+            .toCharArray();
+    private static final char[] NUMEROS = "1234567890".toCharArray();
     private static final int LONGITUD_CODIGO = 8;
     private static final SecureRandom R = new SecureRandom();
 
@@ -28,6 +32,14 @@ public class GenerarCodigo {
         }
 
         return sb.toString();
+    }
+
+    public String generarTagID() {
+        return NanoIdUtils.randomNanoId(R, ALFABETO, 12);
+    }
+
+    public String generarUserID() {
+        return NanoIdUtils.randomNanoId(R, NUMEROS, 6);
     }
 
     @Transactional
