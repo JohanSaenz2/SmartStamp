@@ -11,7 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 @ApplicationScoped
-@Transactional 
+@Transactional
 public class TarjetaService {
     @Inject
     private TarjetaRepository repo;
@@ -32,7 +32,11 @@ public class TarjetaService {
         this.repo.persist(tarjeta);
     }
 
-    public Tarjeta buscar(String id) {
+    public Tarjeta buscarUserID(String id) {
         return this.repo.findByUserID(id).orElse(null);
+    }
+
+    public Tarjeta findByUID(String id) {
+        return this.repo.findByUID(id).orElse(null);
     }
 }

@@ -14,4 +14,8 @@ public class TarjetaRepository implements PanacheRepository<Tarjeta> {
         return Optional.ofNullable(find("userID", id).firstResult());
     }
 
+    public Optional<Tarjeta> findByUID(String id) {
+        return Optional.ofNullable(find("UID", id).firstResult());
+    }
+
 }
