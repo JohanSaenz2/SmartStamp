@@ -19,7 +19,8 @@ public class TarjetaRepository implements PanacheRepository<Tarjeta> {
         return Optional.ofNullable(find("UID", id).firstResult());
     }
 
-    /*cuando dos personas leen la misma tarjeta al mismo tiempo ambas leen el mismo saldo y descuentan lo mismo
+    /*cuando dos personas leen la tarjeta al mismo tiempo o pasa dos veces rapido
+     ambas leen el mismo saldo y descuentan lo mismo
      este metodo bloquea la fila hasta que la primera peticion termine*/
     public Optional<Tarjeta> findByUIDForUpdate(String id) {
         return find("UID", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
