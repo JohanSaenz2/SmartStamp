@@ -6,6 +6,7 @@ import com.smartStamp.etiquetas.domain.model.Tarjeta;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class TarjetaRepository implements PanacheRepository<Tarjeta> {
@@ -18,4 +19,9 @@ public class TarjetaRepository implements PanacheRepository<Tarjeta> {
         return Optional.ofNullable(find("UID", id).firstResult());
     }
 
+    /*cuando dos personas leen la misma tarjeta al mismo tiempo ambas leen el mismo saldo y descuentan lo mismo
+     este metodo bloquea la fila hasta que la primera peticion termine*/
+    public Optional<Tarjeta> findByUIDForUpdate(String id) {
+        return find("UID", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
+    }
 }
