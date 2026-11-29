@@ -6,6 +6,7 @@ import com.smartStamp.etiquetas.application.AuditoriaService;
 import com.smartStamp.etiquetas.application.TarjetaService;
 import com.smartStamp.etiquetas.domain.model.AuditoriaDescuento;
 import com.smartStamp.etiquetas.domain.model.Tarjeta;
+import com.smartStamp.etiquetas.dto.AcumularRequest;
 import com.smartStamp.etiquetas.dto.DescuentoRequest;
 import com.smartStamp.etiquetas.dto.TarjetaDto;
 
@@ -55,5 +56,14 @@ public class TarjetaResource {
     @Path("/auditoria")
     public List<AuditoriaDescuento> auditoria() {
         return auditoriaService.listar();
+    }
+
+    @POST
+    @Path("/{tagID}/acumular")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public TarjetaDto acumular(
+            @PathParam("tagID") @Pattern(regexp = "[A-Za-z0-9]{12}", message = "El tagID debe tener 12 caracteres alfanuméricos") String tagId,
+            @Valid @NotNull AcumularRequest request) {
+        return tarjetaService.acumular(tagId, request.codigo());
     }
 }

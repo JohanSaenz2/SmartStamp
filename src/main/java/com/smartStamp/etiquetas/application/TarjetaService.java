@@ -90,4 +90,16 @@ public class TarjetaService {
 
         return new TarjetaDto(tarjeta.getUserID(), tarjeta.getComprasAcumuladas());
     }
+
+     @Transactional
+    public TarjetaDto acumular(String tagId, String codigo) {
+        Tarjeta tarjeta = this.repo.findByUIDForUpdate(tagId)
+                .orElseThrow(() -> new NotFoundException("Tarjeta no encontrada: " + tagId));
+
+        validarConsumirCodigo(codigo);
+
+        tarjeta.setComprasAcumuladas(tarjeta.getComprasAcumuladas() + 1);
+
+        return new TarjetaDto(tarjeta.getUserID(), tarjeta.getComprasAcumuladas());
+    }
 }

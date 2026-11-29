@@ -156,6 +156,17 @@
         <p class="etiqueta">Compras acumuladas</p>
         <p class="compras" id="comprasAcumuladas"></p>
       </section>
+
+      <!-- Sección para canjear código del ticket -->
+      <section class="campo">
+        <p class="etiqueta">Canjear ticket de compra</p>
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <input type="text" id="inputCodigo" placeholder="Código (ej. 3XYIH5BC)" 
+                 style="flex: 1; padding: 10px; border: 1px solid var(--linea); border-radius: 8px; font-size: 1rem; text-transform: uppercase;">
+          <button type="button" id="btnAcumular">Sumar</button>
+        </div>
+        <p id="mensajeCodigo" style="margin: 8px 0 0; font-size: 0.875rem; font-weight: 500;"></p>
+      </section>
     </div>
 
     <!-- Cargando -->
@@ -175,10 +186,7 @@
   </main>
 
   <script>
-    // Ruta de tu API en Quarkus (la misma que expone TagResource)
     const API_BASE = "/api/tags";
-
-    // Debe coincidir con la longitud y el alfabeto con los que generas el NanoID
     const ID_VALIDO = /^[A-Za-z0-9]{12}$/;
 
     const tarjeta = document.getElementById("tarjeta");
@@ -187,7 +195,6 @@
     const elErrorTitulo = document.getElementById("errorTitulo");
     const elErrorDetalle = document.getElementById("errorDetalle");
 
-    // Acepta /t/<id> o ?id=<id> en la URL que grabaste en la tag
     function obtenerTagId() {
       const porQuery = new URLSearchParams(location.search).get("id");
       if (porQuery) return porQuery;
@@ -236,7 +243,6 @@
 
         const datos = await respuesta.json();
 
-        // textContent evita inyectar HTML si el dato viniera manipulado
         elUserID.textContent = datos.userID;
         elCompras.textContent = Number(datos.comprasAcumuladas).toLocaleString("es");
         mostrarEstado("listo");
@@ -249,6 +255,51 @@
     }
 
     document.getElementById("reintentar").addEventListener("click", cargarTarjeta);
+
+    document.getElementById("btnAcumular").addEventListener("click", async () => {
+      const tagId = obtenerTagId();
+      const input = document.getElementById("inputCodigo");
+      const mensaje = document.getElementById("mensajeCodigo");
+      const codigo = input.value.trim().toUpperCase();
+
+      if (!codigo || codigo.length !== 8) {
+        mensaje.textContent = "El código debe tener 8 caracteres.";
+        mensaje.style.color = "var(--error)";
+        return;
+      }
+
+      mensaje.textContent = "Validando código...";
+      mensaje.style.color = "var(--suave)";
+
+      try {
+        const res = await fetch(`${API_BASE}/${encodeURIComponent(tagId)}/acumular`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ codigo: codigo })
+        });
+
+        if (res.ok) {
+          const datos = await res.json();
+          elCompras.textContent = Number(datos.comprasAcumuladas).toLocaleString("es");
+          input.value = "";
+          mensaje.textContent = "¡Compra registrada con éxito!";
+          mensaje.style.color = "var(--acento)";
+        } else if (res.status === 409) {
+          mensaje.textContent = "Este código ya fue usado o ha expirado.";
+          mensaje.style.color = "var(--error)";
+        } else if (res.status === 404) {
+          mensaje.textContent = "Código no encontrado.";
+          mensaje.style.color = "var(--error)";
+        } else {
+          mensaje.textContent = "Error al procesar el código.";
+          mensaje.style.color = "var(--error)";
+        }
+      } catch (e) {
+        mensaje.textContent = "Error de conexión.";
+        mensaje.style.color = "var(--error)";
+      }
+    });
+
     cargarTarjeta();
   </script>
 </body>
