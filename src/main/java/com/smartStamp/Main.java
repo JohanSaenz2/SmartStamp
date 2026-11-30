@@ -27,7 +27,8 @@ public class Main implements QuarkusApplication {
         var obj = generarCodigo.crearCodigo("adb");
         System.out.println(obj.toString());
         System.out.println(tarjetaService.crearTarjeta());
-        System.out.println("Tarjeta de prueba: "+ tarjetaService.findByUID("FPiBarvpAzgh"));
+        System.out.println("Tarjetas: " + tarjetaService.listarTarjetas());   
+        
         Quarkus.waitForExit();
         return 0;
     }
