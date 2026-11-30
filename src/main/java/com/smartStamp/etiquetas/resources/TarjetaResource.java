@@ -1,7 +1,5 @@
 package com.smartStamp.etiquetas.resources;
 
-import org.hibernate.annotations.Parameter;
-
 import com.smartStamp.etiquetas.application.TarjetaService;
 import com.smartStamp.etiquetas.domain.model.Tarjeta;
 import com.smartStamp.etiquetas.dto.TarjetaDto;
