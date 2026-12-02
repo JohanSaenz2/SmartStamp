@@ -25,19 +25,21 @@ public class TarjetaService {
     @Inject
     private TarjetaRepository repo;
 
-    @Inject 
+    @Inject
     private CodigoRepository codigoRepository;
 
     @Inject
     private GenerarCodigo generarCodigo;
 
-    public String crearTarjeta() {
+    public Tarjeta crearTarjeta() {
         Tarjeta trj = new Tarjeta();
         trj.setComprasAcumuladas(0);
         trj.setUID(this.generarCodigo.generarTagID());
         trj.setUserID(this.generarCodigo.generarUserID());
         guardar(trj);
-        return "[TrjService]: La tarjeta se ha creado correctamente con los siguientes datos: " + trj.toString();
+        System.out.println(
+                "[TrjService]: La tarjeta se ha creado correctamente con los siguientes datos: " + trj.toString());
+        return trj;
     }
 
     private void guardar(Tarjeta tarjeta) {
@@ -52,13 +54,13 @@ public class TarjetaService {
         return this.repo.findByUID(id).orElse(null);
     }
 
-    public List<Tarjeta> listarTarjetas(){
+    public List<Tarjeta> listarTarjetas() {
         return repo.listar();
     }
 
-    private void validarConsumirCodigo(String codigo){
+    private void validarConsumirCodigo(String codigo) {
         Codigo c1 = this.codigoRepository.findByCodeForUpdate(codigo)
-            .orElseThrow(() -> new NotFoundException("Codigo no encontrado: " + codigo));
+                .orElseThrow(() -> new NotFoundException("Codigo no encontrado: " + codigo));
 
         if (!"pendiente".equalsIgnoreCase(c1.getEstado())) {
             throw new WebApplicationException("El código no está pendiente", Response.Status.CONFLICT);
@@ -69,14 +71,14 @@ public class TarjetaService {
         }
 
         c1.setEstado("usado");
-        
+
     }
 
-    @Auditoria 
-    public TarjetaDto descontar(String tagId, DescuentoRequest request){
+    @Auditoria
+    public TarjetaDto descontar(String tagId, DescuentoRequest request) {
 
         Tarjeta tarjeta = this.repo.findByUIDForUpdate(tagId)
-            .orElseThrow(() -> new NotFoundException("Tarjeta no encontrada: " + tagId) );
+                .orElseThrow(() -> new NotFoundException("Tarjeta no encontrada: " + tagId));
 
         if (tarjeta.getComprasAcumuladas() < request.cantidad()) {
             throw new WebApplicationException("Saldo insuficiente", Response.Status.CONFLICT);
@@ -91,7 +93,7 @@ public class TarjetaService {
         return new TarjetaDto(tarjeta.getUserID(), tarjeta.getComprasAcumuladas());
     }
 
-     @Transactional
+    @Transactional
     public TarjetaDto acumular(String tagId, String codigo) {
         Tarjeta tarjeta = this.repo.findByUIDForUpdate(tagId)
                 .orElseThrow(() -> new NotFoundException("Tarjeta no encontrada: " + tagId));

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gohan · Mi tarjeta</title>
+<style>
+  :root {
+    --bg:#faf6f1; --card:#fff; --ink:#14110f; --muted:#7a726b; --chip:#f1ebe3; --line:#e4d6cf;
+    --red:#dc2a2a; --red-d:#b81f1f; --green:#1f6b45; --green-bg:#e6f1ea; --err:#b3261e; --err-bg:#fbe9e7; --warm:#fdf0dc;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17130f; --card:#211c18; --ink:#f5efe8; --muted:#a39a91; --chip:#2c2621; --line:#4a3d38;
+      --green:#6fcf9a; --green-bg:#1d2f25; --err:#ff8a80; --err-bg:#3a1f1c; --warm:#3a2d1c; color-scheme: dark; }
+  }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; }
+  body { font-family:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink);
+    padding-top:env(safe-area-inset-top,0px); line-height:1.4; }
+  .app { max-width:480px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; }
+  main { flex:1; padding:20px 20px 28px; }
+  .view[hidden] { display:none; }
+
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:26px; }
+  .logo { font-weight:800; font-size:32px; letter-spacing:-1.5px; line-height:1; }
+  .logo small { display:block; margin-top:5px; font-size:10px; font-weight:700; letter-spacing:1.5px; color:var(--red); }
+  .badge { display:inline-flex; align-items:center; gap:6px; background:var(--green-bg); color:var(--green); font-size:14px; font-weight:600; padding:8px 13px; border-radius:999px; }
+  .kicker { font-size:12px; font-weight:700; letter-spacing:1.6px; color:var(--red); }
+  h1 { margin-top:8px; font-size:34px; line-height:1.1; font-weight:800; letter-spacing:-1.2px; overflow-wrap:anywhere; }
+  .lead { margin-top:10px; color:var(--muted); }
+  h2 { margin-top:30px; font-size:22px; font-weight:800; letter-spacing:-.5px; }
+
+  /* Tarjeta */
+  .club { margin-top:22px; background:var(--red); color:#fff; border-radius:26px; padding:22px; position:relative; overflow:hidden; }
+  .club::after { content:""; position:absolute; right:-60px; top:30px; width:220px; height:220px; border:1px solid rgba(255,255,255,.25); border-radius:50%; }
+  .club .top { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; letter-spacing:1.2px; }
+  .club .on { background:#fff; color:var(--ink); border-radius:999px; padding:5px 10px; letter-spacing:0; }
+  .club .pts { margin-top:18px; font-size:64px; font-weight:800; line-height:1; letter-spacing:-2px; font-variant-numeric:tabular-nums; }
+  .club .pts span { font-size:22px; font-weight:500; letter-spacing:0; margin-left:6px; }
+  .club .sub { margin-top:6px; font-size:14px; opacity:.9; }
+  .club .who { margin-top:26px; font-size:14px; font-weight:700; text-transform:uppercase; overflow-wrap:anywhere; position:relative; z-index:1; }
+  .club .ids { display:flex; justify-content:space-between; font-size:12px; opacity:.85; position:relative; z-index:1; }
+  .promo { margin-top:18px; background:var(--warm); border-radius:20px; padding:16px 18px; display:flex; align-items:center; gap:14px; }
+  .promo .t { flex:1; } .promo strong { display:block; font-size:16px; } .promo span { font-size:14px; color:var(--muted); }
+  .link { background:none; border:0; color:var(--red); font:inherit; font-weight:700; cursor:pointer; padding:0; margin-top:4px; }
+
+  /* estados de carga/error */
+  .skel { height:24px; border-radius:10px; background:var(--line); animation:pulso 1.2s ease-in-out infinite; }
+  @keyframes pulso { 50% { opacity:.45; } }
+  .err-box { margin-top:22px; background:var(--err-bg); border-radius:18px; padding:18px; }
+  .err-box b { display:block; color:var(--err); font-size:17px; }
+  .err-box p { color:var(--muted); margin:4px 0 14px; }
+  [data-estado="cargando"] .ok-only, [data-estado="error"] .ok-only { display:none; }
+  .solo-cargando, .solo-error { display:none; }
+  [data-estado="cargando"] .solo-cargando, [data-estado="error"] .solo-error { display:block; }
+
+  /* Botones y chips */
+  .btn { width:100%; border:0; cursor:pointer; background:var(--red); color:#fff; font:700 17px inherit; font-family:inherit; padding:18px; border-radius:18px; transition:background .15s, transform .1s, opacity .15s; }
+  .btn:hover:not(:disabled) { background:var(--red-d); } .btn:active:not(:disabled) { transform:scale(.985); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn.soft { background:var(--chip); color:var(--muted); }
+  .btn.sm { padding:12px; font-size:15px; border-radius:14px; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+  .chips { display:flex; gap:8px; margin-top:16px; overflow-x:auto; padding-bottom:4px; }
+  .chip { flex:none; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; padding:9px 16px; border-radius:999px; cursor:pointer; }
+  .chip.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .pill { background:var(--warm); color:#8a5a00; font-weight:700; padding:9px 14px; border-radius:16px; white-space:nowrap; }
+  @media (prefers-color-scheme: dark) { .pill { color:#ffc861; } }
+
+  /* Canjear */
+  .panel { margin-top:22px; background:var(--card); border:1px solid var(--line); border-radius:26px; padding:20px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .row label { font-weight:700; font-size:17px; }
+  .cnt { background:var(--chip); color:var(--muted); font-size:13px; font-weight:600; padding:7px 12px; border-radius:999px; }
+  .code { margin-top:18px; border:2px solid var(--line); background:var(--bg); border-radius:18px; padding:0 18px; }
+  .code:focus-within { border-color:var(--red); box-shadow:0 0 0 4px rgba(220,42,42,.14); }
+  .code.error { border-color:var(--err); }
+  #codigo { width:100%; border:0; outline:0; background:transparent; color:var(--ink); font:700 26px inherit; font-family:inherit; letter-spacing:8px; text-transform:uppercase; padding:18px 0; }
+  #codigo::placeholder { color:var(--line); }
+  .hint { margin-top:10px; font-size:14px; color:var(--muted); }
+  .target { margin:16px 0 18px; display:flex; align-items:center; gap:12px; }
+  .target .txt { flex:1; min-width:0; } .target strong { display:block; font-size:15px; } .target span { font-size:14px; color:var(--muted); }
+  .msg { margin-top:14px; padding:13px 15px; border-radius:14px; font-weight:500; font-size:15px; }
+  .msg:empty { display:none; } .msg.ok { background:var(--green-bg); color:var(--green); } .msg.bad { background:var(--err-bg); color:var(--err); } .msg.info { background:var(--chip); color:var(--muted); }
+  ol { list-style:none; padding:0; margin-top:16px; }
+  ol li { display:flex; align-items:center; gap:16px; position:relative; padding-bottom:16px; }
+  ol li:last-child { padding-bottom:0; }
+  ol .n { flex:none; width:38px; height:38px; border-radius:50%; background:var(--chip); color:var(--red); font-weight:700; display:grid; place-items:center; z-index:1; }
+  ol li:not(:last-child)::after { content:""; position:absolute; left:18px; top:38px; bottom:0; width:2px; background:var(--chip); }
+  .note { margin-top:24px; display:flex; gap:10px; align-items:center; color:var(--muted); font-size:14px; }
+
+  /* Premios y menú */
+  .grid { margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .prem { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .foto { position:relative; aspect-ratio:4/3; border-radius:14px; background:linear-gradient(135deg,#e8744f,#a3201f); overflow:hidden; }
+  .foto img { width:100%; height:100%; object-fit:cover; display:block; }
+  .foto b { position:absolute; left:8px; bottom:8px; background:#fff; color:var(--ink); font-size:12px; padding:3px 9px; border-radius:999px; }
+  .prem h3 { font-size:15px; margin-top:4px; } .prem .st { font-size:13px; font-weight:600; color:var(--red); } .prem .st.ok { color:var(--green); }
+  .search { margin-top:18px; width:100%; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:16px; padding:14px 16px; font:inherit; }
+  .lista { margin-top:14px; display:flex; flex-direction:column; gap:12px; }
+  .item { display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:10px; }
+  .item .foto { width:84px; flex:none; aspect-ratio:1; }
+  .item .info { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .item h3 { font-size:16px; } .item p { font-size:13px; color:var(--muted); }
+  .item .bot { margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:800; }
+  .item .tag { font-size:12px; font-weight:600; color:var(--red); }
+  .item .mas { background:var(--warm); color:#8a5a00; font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; }
+  .vacio { margin-top:18px; color:var(--muted); }
+
+  /* Navegación */
+  nav { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr); padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px)); }
+  .tab { border:0; background:transparent; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; font:500 13px inherit; font-family:inherit; padding:2px 0; }
+  .tab .ic { padding:7px 18px; border-radius:999px; display:grid; place-items:center; }
+  .tab[aria-current="page"] { color:var(--red); font-weight:700; }
+  .tab[aria-current="page"] .ic { background:rgba(220,42,42,.13); }
+  svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .brand { text-align:center; font-size:11px; letter-spacing:1px; color:var(--muted); padding:0 0 12px; }
+  .toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:12px 18px; border-radius:14px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90%; text-align:center; }
+  .toast.show { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></symbol>
+  <symbol id="i-canjear" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-premios" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2 0-4-1-4-2.5S10 3 12 8zM12 8c2 0 4-1 4-2.5S14 3 12 8z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-16 0zM9 20h6M8 3v3M12 2v4M16 3v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" stroke-width="2.5"/></symbol>
+  <symbol id="i-nfc" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 0 8M10 5a10 10 0 0 1 0 14"/><circle cx="3" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<div class="app">
+  <main id="app" data-estado="cargando">
+    <header>
+      <div class="logo">GOHAN<small>SUSHI Y POLLO</small></div>
+      <div class="badge" id="vinculo"><svg width="20" height="20"><use href="#i-nfc"/></svg><span>Vinculada</span></div>
+    </header>
+
+    <!-- TARJETA -->
+    <section class="view" id="v-tarjeta">
+      <p class="kicker">TU PRÓXIMO NIVEL</p>
+      <h1 id="saludo">¡Hola!</h1>
+      <p class="lead">Buen sabor. Grandes recompensas.</p>
+
+      <div class="solo-cargando" aria-hidden="true" style="margin-top:22px">
+        <div class="skel" style="width:70%"></div><div style="height:24px"></div><div class="skel" style="height:56px;width:50%"></div>
+      </div>
+      <div class="err-box solo-error" role="alert">
+        <b id="errTitulo"></b><p id="errDetalle"></p>
+        <button class="btn sm" type="button" id="reintentar">Volver a intentar</button>
+      </div>
+
+      <div class="ok-only">
+        <div class="club">
+          <div class="top"><span>GOHAN CLUB</span><span class="on">Activa</span></div>
+          <div class="pts"><span id="ptsGrande" style="margin:0;font-size:inherit;font-weight:inherit;letter-spacing:inherit">0</span><span>pts</span></div>
+          <p class="sub">Tu energía acumulada</p>
+          <p class="who" id="nombre"></p>
+          <div class="ids"><span id="idUser"></span><span id="nfcTag"></span></div>
+        </div>
+        <div class="promo">
+          <svg width="30" height="30" style="color:#c98a1b"><use href="#i-premios"/></svg>
+          <div class="t"><strong id="promoTit"></strong><span id="promoTxt"></span><br><button class="link" type="button" data-ir="premios">Ver premios</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CANJEAR -->
+    <section class="view" id="v-canjear" hidden>
+      <p class="kicker">QUE TU COMPRA SUME</p>
+      <h1>Convierte sabor en energía.</h1>
+      <p class="lead">Ingresa el código de tu ticket y suma puntos.</p>
+      <div class="panel">
+        <div class="row"><label for="codigo">Código de tu ticket</label><span class="cnt" id="cnt">0/8 caracteres</span></div>
+        <div class="code" id="codeWrap">
+          <input id="codigo" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="········" aria-describedby="msgCodigo">
+        </div>
+        <p class="hint">Un código, una recarga de energía.</p>
+        <div class="target">
+          <svg width="30" height="30" style="color:var(--red)"><use href="#i-tarjeta"/></svg>
+          <div class="txt"><strong id="tTarjeta">Para tu tarjeta</strong><span id="tCliente"></span></div>
+          <svg width="26" height="26" style="color:var(--green)"><use href="#i-check"/></svg>
+        </div>
+        <button class="btn" id="btnAcumular" type="button" disabled>Acumular ahora</button>
+        <div class="msg" id="msgCodigo" role="status" aria-live="polite"></div>
+      </div>
+      <h2>Así de fácil</h2>
+      <ol><li><span class="n">1</span>Pide tu código en caja</li><li><span class="n">2</span>Ingrésalo aquí</li><li><span class="n">3</span>Suma a tu tarjeta NFC</li></ol>
+      <p class="note"><svg width="24" height="24"><use href="#i-reloj"/></svg>Tu código vence en 24 h. Úsalo una sola vez.</p>
+    </section>
+
+    <!-- PREMIOS -->
+    <section class="view" id="v-premios" hidden>
+      <div class="row">
+        <div><p class="kicker">EL SABOR DE TU ESFUERZO</p><h1>Tus premios</h1></div>
+        <span class="pill" id="pillPts">0 pts</span>
+      </div>
+      <p class="lead">Hoy tu energía sabe a algo bueno.</p>
+      <div class="chips" id="chipsPremios">
+        <button class="chip on" type="button" data-f="todos">Todos</button>
+        <button class="chip" type="button" data-f="saldo">Disponibles con mi saldo</button>
+      </div>
+      <div class="grid" id="gridPremios"></div>
+      <p class="note"><svg width="22" height="22"><use href="#i-premios"/></svg>Canjea en caja. Disfruta al instante.</p>
+    </section>
+
+    <!-- MENÚ -->
+    <section class="view" id="v-menu" hidden>
+      <p class="kicker">ANTOJOS CON PODER</p>
+      <h1>¿Qué se te antoja?</h1>
+      <input class="search" id="buscar" type="search" placeholder="Busca tu próximo favorito" aria-label="Buscar en el menú">
+      <div class="chips" id="chipsMenu">
+        <button class="chip on" type="button" data-c="todo">Todo</button>
+        <button class="chip" type="button" data-c="chaufa">Chaufa y Gohan</button>
+        <button class="chip" type="button" data-c="sushi">Sushi y Hand Rolls</button>
+      </div>
+      <h2 style="font-size:12px;letter-spacing:1.4px;color:var(--muted)">LOS FAVORITOS DEL DOJO</h2>
+      <div class="lista" id="lista"></div>
+    </section>
+  </main>
+
+  <p class="brand">SMARTSTAMP / CADA VISITA CUENTA</p>
+  <nav aria-label="Navegación principal">
+    <button class="tab" type="button" data-ir="tarjeta"><span class="ic"><svg width="26" height="26"><use href="#i-tarjeta"/></svg></span>Tarjeta</button>
+    <button class="tab" type="button" data-ir="canjear"><span class="ic"><svg width="26" height="26"><use href="#i-canjear"/></svg></span>Canjear</button>
+    <button class="tab" type="button" data-ir="premios"><span class="ic"><svg width="26" height="26"><use href="#i-premios"/></svg></span>Premios</button>
+    <button class="tab" type="button" data-ir="menu"><span class="ic"><svg width="26" height="26"><use href="#i-menu"/></svg></span>Menú</button>
+  </nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const API_BASE = "/api/tags";
+  const ID_VALIDO = /^[A-Za-z0-9]{12}$/;
+
+  // Catálogos estáticos. Para mostrar foto añade img: "ruta.jpg"
+  const PREMIOS = [
+    { n: "8 Bocados", p: 8 }, { n: "Hand Roll", p: 6 },
+    { n: "Pollo Frito Coreano", p: 15 }, { n: "Lunch del Ermitaño", p: 20 }
+  ];
+  const MENU = [
+    { n: "Chaufa Gohan", d: "Arroz al wok, pollo, huevo y cebollín.", pr: 5, p: 3, c: "chaufa" },
+    { n: "Hand Roll", d: "Pollo, palta y queso crema. Puro crunch.", pr: 3, p: 2, c: "sushi", prem: true },
+    { n: "Pollo Frito Coreano", d: "Glaseado picante, sésamo y mucho sabor.", pr: 6, p: 4, c: "chaufa", prem: true },
+    { n: "8 Bocados", d: "Crujientes, con salmón y queso crema.", pr: 4, p: 3, c: "sushi", prem: true }
+  ];
+
+  const S = { tagId: null, userID: "", pts: null };
+  const $ = (id) => document.getElementById(id);
+  const app = $("app");
+  const fmt = (n) => Number(n).toLocaleString("es");
+
+  function obtenerTagId() {
+    const q = new URLSearchParams(location.search).get("id");
+    if (q) return q;
+    const m = location.pathname.match(/\/t\/([^/]+)\/?$/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  /* ---------- Navegación por pestañas (hash: #tarjeta, #canjear...) ---------- */
+  const VISTAS = ["tarjeta", "canjear", "premios", "menu"];
+  function mostrarVista() {
+    const h = location.hash.slice(1);
+    const v = VISTAS.includes(h) ? h : "tarjeta";
+    VISTAS.forEach((x) => { $("v-" + x).hidden = x !== v; });
+    document.querySelectorAll(".tab").forEach((t) => {
+      if (t.dataset.ir === v) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ir]");
+    if (b) location.hash = b.dataset.ir;
+  });
+  window.addEventListener("hashchange", mostrarVista);
+
+  /* ---------- Render según datos ---------- */
+  function render() {
+    const pts = S.pts ?? 0;
+    $("saludo").textContent = S.userID ? "¡Hola, " + S.userID + "!" : "¡Hola!";
+    $("ptsGrande").textContent = fmt(pts);
+    $("nombre").textContent = S.userID;
+    $("idUser").textContent = "ID #" + S.userID;
+    $("nfcTag").textContent = S.tagId ? "NFC •• " + S.tagId.slice(-6).toUpperCase() : "";
+    $("tTarjeta").textContent = S.tagId ? "Para tu tarjeta •• " + S.tagId.slice(-6).toUpperCase() : "Tarjeta no vinculada";
+    $("tCliente").textContent = S.userID ? S.userID : "";
+    $("vinculo").style.display = S.userID ? "" : "none";
+    $("pillPts").textContent = S.pts == null ? "– pts" : fmt(pts) + " pts";
+
+    const alcanza = PREMIOS.filter((x) => x.p <= pts).sort((a, b) => b.p - a.p)[0];
+    const prox = PREMIOS.filter((x) => x.p > pts).sort((a, b) => a.p - b.p)[0];
+    if (alcanza) { $("promoTit").textContent = "¡Tu próximo premio te espera!"; $("promoTxt").textContent = "Ya puedes canjear: " + alcanza.n + "."; }
+    else if (prox) { $("promoTit").textContent = "Vas por buen camino"; $("promoTxt").textContent = "Te faltan " + (prox.p - pts) + " pts para " + prox.n + "."; }
+    renderPremios();
+  }
+
+  /* ---------- Cargar tarjeta (GET /api/tags/{id}) ---------- */
+  function mostrarEstado(e) { app.dataset.estado = e; }
+  function mostrarError(t, d) { $("errTitulo").textContent = t; $("errDetalle").textContent = d; mostrarEstado("error"); }
+
+  async function cargarTarjeta() {
+    mostrarEstado("cargando");
+    S.tagId = obtenerTagId();
+    if (!S.tagId || !ID_VALIDO.test(S.tagId)) {
+      mostrarError("Tarjeta no válida", "El enlace de la tarjeta está incompleto. Vuelve a acercarla al teléfono.");
+      return;
+    }
+    try {
+      const r = await fetch(API_BASE + "/" + encodeURIComponent(S.tagId), { headers: { "Accept": "application/json" } });
+      if (r.status === 404) { mostrarError("Tarjeta no registrada", "No encontramos esta tarjeta. Pide ayuda en el local."); return; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      S.userID = d.userID;
+      S.pts = Number(d.comprasAcumuladas);
+      render();
+      mostrarEstado("listo");
+    } catch (e) {
+      mostrarError("No pudimos cargar los datos", "Revisa tu conexión e inténtalo de nuevo.");
+    }
+  }
+  $("reintentar").addEventListener("click", cargarTarjeta);
+
+  /* ---------- Canjear (POST /api/tags/{id}/acumular) ---------- */
+  const input = $("codigo"), btn = $("btnAcumular"), wrap = $("codeWrap"), msg = $("msgCodigo");
+  function aviso(tipo, txt) { msg.className = "msg " + tipo; msg.textContent = txt; wrap.classList.toggle("error", tipo === "bad"); }
+  function limpiarAviso() { msg.className = "msg"; msg.textContent = ""; wrap.classList.remove("error"); }
+
+  input.addEventListener("input", () => {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    $("cnt").textContent = input.value.length + "/8 caracteres";
+    btn.disabled = input.value.length !== 8;
+    limpiarAviso();
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !btn.disabled) acumular(); });
+  btn.addEventListener("click", acumular);
+
+  async function acumular() {
+    const codigo = input.value.trim();
+    if (codigo.length !== 8) { aviso("bad", "El código debe tener 8 caracteres."); return; }
+    if (!S.tagId || !ID_VALIDO.test(S.tagId)) { aviso("bad", "No hay una tarjeta vinculada. Vuelve a acercarla al teléfono."); return; }
+
+    btn.disabled = true; btn.textContent = "Acumulando…";
+    aviso("info", "Validando código...");
+    try {
+      const r = await fetch(API_BASE + "/" + encodeURIComponent(S.tagId) + "/acumular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codigo })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        S.pts = Number(d.comprasAcumuladas);
+        render();
+        input.value = ""; $("cnt").textContent = "0/8 caracteres";
+        aviso("ok", "¡Compra registrada con éxito! Ahora tienes " + fmt(S.pts) + " pts.");
+      } else if (r.status === 409 || r.status === 410) aviso("bad", "Este código ya fue usado o ha expirado.");
+      else if (r.status === 404) aviso("bad", "Código no encontrado.");
+      else aviso("bad", "Error al procesar el código.");
+    } catch (e) {
+      aviso("bad", "Error de conexión.");
+    } finally {
+      btn.textContent = "Acumular ahora";
+      btn.disabled = input.value.length !== 8;
+    }
+  }
+
+  /* ---------- Premios ---------- */
+  let filtroPremios = "todos";
+  const foto = (x, extra) => '<div class="foto">' + (x.img ? '<img src="' + x.img + '" alt="">' : "") + (extra || "") + "</div>";
+
+  function renderPremios() {
+    const pts = S.pts ?? 0;
+    const lista = PREMIOS.filter((x) => filtroPremios === "todos" || x.p <= pts);
+    $("gridPremios").innerHTML = lista.length ? lista.map((x) => {
+      const ok = x.p <= pts;
+      return '<article class="prem">' + foto(x, "<b>" + x.p + " pts</b>") + "<h3>" + x.n + "</h3>" +
+        '<span class="st' + (ok ? " ok" : "") + '">' + (ok ? "Te alcanza" : "Te faltan " + (x.p - pts) + " pts") + "</span>" +
+        '<button class="btn sm' + (ok ? "" : " soft") + '" type="button" data-prem="' + x.n + '" data-ok="' + ok + '">' + (ok ? "Canjear" : "Seguir sumando") + "</button></article>";
+    }).join("") : '<p class="vacio" style="grid-column:1/-1">Aún no te alcanza para ningún premio. ¡Sigue sumando!</p>';
+  }
+  $("chipsPremios").addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    filtroPremios = c.dataset.f;
+    document.querySelectorAll("#chipsPremios .chip").forEach((x) => x.classList.toggle("on", x === c));
+    renderPremios();
+  });
+  let tt;
+  function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2600); }
+  $("gridPremios").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-prem]"); if (!b) return;
+    if (b.dataset.ok === "true") toast("Pide “" + b.dataset.prem + "” en caja y acerca tu tarjeta NFC.");
+    else location.hash = "canjear";
+  });
+
+  /* ---------- Menú ---------- */
+  let catMenu = "todo";
+  function renderMenu() {
+    const q = $("buscar").value.trim().toLowerCase();
+    const l = MENU.filter((x) => (catMenu === "todo" || x.c === catMenu) && (x.n + " " + x.d).toLowerCase().includes(q));
+    $("lista").innerHTML = l.length ? l.map((x) =>
+      '<article class="item">' + foto(x) + '<div class="info"><h3>' + x.n + "</h3><p>" + x.d + "</p>" +
+      '<div class="bot"><span>$' + x.pr.toFixed(2) + "</span>" + (x.prem ? '<span class="tag">También en Premios</span>' : "") +
+      '<span class="mas">+' + x.p + " pts</span></div></div></article>"
+    ).join("") : '<p class="vacio">No encontramos nada con esa búsqueda.</p>';
+  }
+  $("buscar").addEventListener("input", renderMenu);
+  $("chipsMenu").addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    catMenu = c.dataset.c;
+    document.querySelectorAll("#chipsMenu .chip").forEach((x) => x.classList.toggle("on", x === c));
+    renderMenu();
+  });
+
+  /* ---------- Inicio ---------- */
+  mostrarVista();
+  render();
+  renderMenu();
+  cargarTarjeta();
+</script>
+</body>
+</html>

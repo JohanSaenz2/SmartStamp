@@ -7,6 +7,7 @@ import com.smartStamp.etiquetas.domain.repository.AuditoriaRegistroRepository;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import jakarta.transaction.Transactional;
 
 @Singleton
 public class AuditoriaRegistroService {
@@ -14,6 +15,7 @@ public class AuditoriaRegistroService {
     @Inject
     private AuditoriaRegistroRepository repo;
 
+    @Transactional 
     public void registrarCodigo(AuditoriaRegistro registro) {
         this.repo.persist(registro);
     }
