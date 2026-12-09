@@ -23,11 +23,28 @@ public class Main implements QuarkusApplication {
 
     @Override
     public int run(String... args) throws Exception {
-        System.out.println("[Main] Funciono");
-        var obj = generarCodigo.crearCodigo("adb");
-        System.out.println(obj.toString());
+       System.out.println("[Main] Funciono");
+
+        // 1. Crea o recupera un código pendiente para una orden de prueba
+        var codigoObj = generarCodigo.crearCodigo("ORD-PRUEBA-001");
+        System.out.println("Código generado: " + codigoObj);
+
+        // 2. Crea una tarjeta de prueba y extrae su UID real
         System.out.println(tarjetaService.crearTarjeta());
-        System.out.println("Tarjeta de prueba: "+ tarjetaService.findByUID("FPiBarvpAzgh"));
+        var tarjetas = tarjetaService.listarTarjetas(); 
+        String uidPrueba = tarjetas.get(tarjetas.size() - 1).getUID();
+
+        // 3. Prueba acumular (+1 compra y pasa el código a 'usado')
+        var dtoAcumulado = tarjetaService.acumular(uidPrueba, codigoObj.getCodigo());
+        System.out.println("Después de acumular: " + dtoAcumulado);
+
+        // 4. Prueba repetir el mismo código (debe lanzar WebApplicationException 409)
+        try {
+            tarjetaService.acumular(uidPrueba, codigoObj.getCodigo());
+        } catch (Exception e) {
+            System.out.println("Intento duplicado bloqueado correctamente: " + e.getMessage());
+        }
+
         Quarkus.waitForExit();
         return 0;
     }

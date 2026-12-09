@@ -20,7 +20,7 @@ public class CodigoRepository implements PanacheRepository<Codigo> {
     }
 
     public Optional<Codigo> findByCodeForUpdate(String code){
-        return find("code",code).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
+        return find("codigo",code).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
     }
 
 }
